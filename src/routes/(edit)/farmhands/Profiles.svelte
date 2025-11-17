@@ -11,12 +11,15 @@
 	import type { Farmer } from "$lib/proxies/Farmer.svelte";
 	import { draggable, droppable, type DragDropState } from "@thisux/sveltednd";
 	import Character from "../appearance/Character.svelte";
+	import UiButton from "$lib/ui/UIButton.svelte";
 
 	interface Props {
 		farmers: Farmer[];
+		onSwitchHost?: (index: number, name: string) => void;
+		onRemoveFarmhand?: (index: number) => void;
 	}
 
-	let { farmers = $bindable() }: Props = $props();
+	let { farmers = $bindable(), onSwitchHost, onRemoveFarmhand }: Props = $props();
 
 	function swapFarmer(state: DragDropState) {
 		const { sourceContainer, targetContainer } = state;
@@ -92,6 +95,9 @@
 				</div>
 				<div class="right">
 					<div class="farm-name">
+						{#if index === 0}
+							<span class="host-badge">👑 Host</span>
+						{/if}
 						{farmName} Farm
 					</div>
 					<div class="stats">
@@ -108,6 +114,26 @@
 							</span>
 						</div>
 					</div>
+					{#if index > 0}
+						<div class="actions">
+							{#if onSwitchHost}
+								<UiButton
+									onclick={() => onSwitchHost(index, farmer.name)}
+									alt="Make this farmhand the host"
+								>
+									<span class="action-text">👑 Make Host</span>
+								</UiButton>
+							{/if}
+							{#if onRemoveFarmhand}
+								<UiButton
+									onclick={() => onRemoveFarmhand(index)}
+									alt="Remove this farmhand"
+								>
+									<span class="action-text">🗑️ Remove</span>
+								</UiButton>
+							{/if}
+						</div>
+					{/if}
 				</div>
 			</div>
 		</div>
@@ -191,6 +217,30 @@
 
 	.farm-name {
 		font-style: italic;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.host-badge {
+		background-color: rgba(255, 215, 0, 0.3);
+		border: 1px solid rgba(255, 215, 0, 0.6);
+		padding: 0.2em 0.5em;
+		border-radius: 3px;
+		font-size: 0.9em;
+		font-style: normal;
+	}
+
+	.actions {
+		display: flex;
+		gap: 0.5rem;
+		margin-top: 0.5rem;
+		flex-wrap: wrap;
+	}
+
+	.action-text {
+		padding: 0 0.5em;
+		font-size: 0.9em;
 	}
 
 	:global(.dragging) {
