@@ -177,13 +177,15 @@ export class SaveProxy implements DataProxy<SaveFile> {
 			throw new Error(`Invalid farmhand index: ${farmhandIndex}`);
 		}
 
+		// Get farmhand reference BEFORE removing from array
+		const farmhand = this.players[farmhandIndex];
+		const cabinHomeLocation = farmhand?.[Raw].homeLocation;
+
 		// Remove from players array
 		this.players.splice(farmhandIndex, 1);
 
-		// Find and remove associated cabin
-		const farmhand = this.players[farmhandIndex];
-		if (farmhand && this.farm) {
-			const cabinHomeLocation = farmhand[Raw].homeLocation;
+		// Remove associated cabin from farm
+		if (cabinHomeLocation && this.farm) {
 			const farmRaw = this.farm[Raw];
 
 			if (farmRaw.buildings?.Building) {
@@ -195,6 +197,22 @@ export class SaveProxy implements DataProxy<SaveFile> {
 
 				if (cabinIndex !== -1) {
 					farmRaw.buildings.Building.splice(cabinIndex, 1);
+				}
+			}
+		}
+
+		// Remove from root farmhands array in raw save data
+		if (farmhand && this[Raw].SaveGame.farmhands !== "") {
+			const farmhandMultiplayerId = farmhand[Raw].UniqueMultiplayerID;
+			const farmhandsArray = this[Raw].SaveGame.farmhands.Farmer;
+
+			if (Array.isArray(farmhandsArray)) {
+				const farmhandRawIndex = farmhandsArray.findIndex(
+					(f) => f.UniqueMultiplayerID === farmhandMultiplayerId
+				);
+
+				if (farmhandRawIndex !== -1) {
+					farmhandsArray.splice(farmhandRawIndex, 1);
 				}
 			}
 		}
@@ -263,10 +281,12 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		newCabin.tileX = position.x;
 		newCabin.tileY = position.y;
 
-		// Set cabin type if specified
+		// Set cabin type if specified (skinId determines appearance)
 		if (cabinType) {
 			newCabin.skinId = { string: cabinType };
 		}
+		// Ensure buildingType is always "Cabin"
+		newCabin.buildingType = "Cabin";
 
 		// Update cabin interior
 		if (newCabin.indoors) {
@@ -319,9 +339,9 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		newFarmhandData.mineralsFound = "";
 		newFarmhandData.recipesCooked = "";
 
-		// Reset skills
-		for (let i = 0; i < 5; i++) {
-			if (newFarmhandData.experiencePoints?.int?.[i] !== undefined) {
+		// Reset skills (6 skills: farming, fishing, foraging, mining, combat, luck)
+		if (newFarmhandData.experiencePoints?.int) {
+			for (let i = 0; i < newFarmhandData.experiencePoints.int.length; i++) {
 				newFarmhandData.experiencePoints.int[i] = 0;
 			}
 		}
