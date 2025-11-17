@@ -90,6 +90,7 @@
 	{@const day = farmer.raw.dayOfMonthForSaveGame}
 	{@const year = farmer.raw.yearForSaveGame}
 	{@const farmName = farmer.raw.farmName}
+	{@const cabin = findCabin(farmer)}
 	<div class="outer">
 		<div class="inner">
 			<div class="content">
@@ -130,7 +131,6 @@
 							</span>
 						</div>
 					</div>
-					{@const cabin = findCabin(farmer)}
 					{#if cabin}
 						<div class="cabin-info">
 							🏠 {cabin.skinId?.string || "Log Cabin"} at ({cabin.tileX}, {cabin.tileY})
