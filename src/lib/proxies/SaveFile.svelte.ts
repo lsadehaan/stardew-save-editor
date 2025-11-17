@@ -5,6 +5,7 @@ import { type DataProxy, Raw } from ".";
 import { findCabinPlacement } from "$lib/utils/cabinPlacement";
 import { generateCabinGuid, generateUniqueMultiplayerID } from "$lib/utils/idGenerator";
 import { extractHostData, applyHostData, mergeProgressData } from "$lib/utils/hostSwitch";
+import { untrack } from "svelte";
 
 export class SaveProxy implements DataProxy<SaveFile> {
 	public [Raw]: SaveFile;
@@ -371,15 +372,9 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		}
 		this[Raw].SaveGame.farmhands.Farmer.push(newFarmhandData);
 
-		// Rebuild players array to include new farmhand
-		// This avoids creating Farmer proxy outside reactive context
-		this.players = this.buildPlayers();
-
-		// Return the newly added farmer (last in array)
-		const newFarmer = this.players[this.players.length - 1];
-		if (!newFarmer) {
-			throw new Error("Failed to create new farmhand");
-		}
+		// Create Farmer proxy using untrack to bypass reactive context
+		const newFarmer = untrack(() => new Farmer(newFarmhandData));
+		this.players.push(newFarmer);
 
 		return newFarmer;
 	}
