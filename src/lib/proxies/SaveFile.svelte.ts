@@ -5,7 +5,6 @@ import { type DataProxy, Raw } from ".";
 import { findCabinPlacement } from "$lib/utils/cabinPlacement";
 import { generateCabinGuid, generateUniqueMultiplayerID } from "$lib/utils/idGenerator";
 import { extractHostData, applyHostData, mergeProgressData } from "$lib/utils/hostSwitch";
-import { untrack } from "svelte";
 
 export class SaveProxy implements DataProxy<SaveFile> {
 	public [Raw]: SaveFile;
@@ -372,10 +371,22 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		}
 		this[Raw].SaveGame.farmhands.Farmer.push(newFarmhandData);
 
-		// Create Farmer proxy using untrack to bypass reactive context
-		const newFarmer = untrack(() => new Farmer(newFarmhandData));
-		this.players.push(newFarmer);
+		// Create Farmer proxy inside an effect root to establish reactive context
+		// This is the same pattern used by SaveManager when loading saves
+		let newFarmer: Farmer | undefined;
+		const cleanup = $effect.root(() => {
+			newFarmer = new Farmer(newFarmhandData);
+		});
 
+		// Dispose the effect root immediately since we don't need ongoing reactivity
+		// The Farmer's own effects are independent
+		cleanup();
+
+		if (!newFarmer) {
+			throw new Error("Failed to create new farmhand");
+		}
+
+		this.players.push(newFarmer);
 		return newFarmer;
 	}
 }
