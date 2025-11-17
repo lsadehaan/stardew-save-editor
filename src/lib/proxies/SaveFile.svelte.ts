@@ -288,19 +288,28 @@ export class SaveProxy implements DataProxy<SaveFile> {
 			newCabin.indoors.farmhandReference = farmhandID;
 
 			// Clear furniture ownership
+			// Furniture can be an object with Furniture property (single or array)
 			if (newCabin.indoors.furniture) {
-				for (const furniture of newCabin.indoors.furniture) {
-					if (furniture && typeof furniture === "object") {
-						furniture.owner = 0;
+				const furnitureItems = newCabin.indoors.furniture.Furniture;
+				if (furnitureItems) {
+					// Could be single object or array
+					const itemsArray = Array.isArray(furnitureItems) ? furnitureItems : [furnitureItems];
+					for (const item of itemsArray) {
+						if (item && typeof item === "object") {
+							item.owner = 0;
+						}
 					}
 				}
 			}
 
 			// Clear fridge contents
-			if (newCabin.indoors.fridge?.items) {
-				newCabin.indoors.fridge.items = newCabin.indoors.fridge.items.map(() => ({
-					"@_xsi:nil": "true",
-				}));
+			if (newCabin.indoors.fridge?.items?.Item) {
+				const items = newCabin.indoors.fridge.items.Item;
+				if (Array.isArray(items)) {
+					newCabin.indoors.fridge.items.Item = items.map(() => ({
+						"@_xsi:nil": "true",
+					}));
+				}
 			}
 		}
 
