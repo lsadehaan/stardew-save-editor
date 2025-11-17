@@ -206,34 +206,152 @@ export class SaveProxy implements DataProxy<SaveFile> {
 	}
 
 	/**
-	 * NOTE: Add farmhand functionality is not fully implemented yet.
-	 * Creating cabins from scratch requires a complete 1.6 cabin template.
-	 *
-	 * For now, this is a placeholder that throws an error with instructions.
-	 * To implement this fully:
-	 * 1. Parse cabin-template-1.6.xml to JSON
-	 * 2. Clone the template
-	 * 3. Customize all required fields (IDs, position, farmhand data, etc.)
-	 * 4. Add to farm buildings array
-	 *
-	 * Alternative: Clone an existing cabin instead of creating from scratch
+	 * Add a new farmhand with cabin
+	 * Clones an existing cabin structure and creates a new farmhand
+	 * @param cabinType Type of cabin ("Log Cabin", "Stone Cabin", "Plank Cabin", or omit to clone existing)
+	 * @returns New Farmer proxy or throws error if no space/cabins available
 	 */
-	public addFarmhand(_cabinType?: string): Farmer {
-		throw new Error(
-			"Add farmhand is not yet implemented. " +
-				"To add farmhands, either: " +
-				"1. Use the C# tool (stardew-mp-save-editor) to add cabins, then use this editor to modify farmhand data, OR " +
-				"2. Add a cabin in-game first, then this editor can help manage the farmhand data",
+	public addFarmhand(cabinType?: string): Farmer {
+		if (!this.farm) {
+			throw new Error("Farm location not found");
+		}
+
+		const farmRaw = this.farm[Raw];
+
+		// Find an existing cabin to clone
+		const existingCabins = farmRaw.buildings?.Building?.filter(
+			(b) => b.buildingType === "Cabin" && b.indoors,
 		);
 
-		// TODO: Full implementation would:
-		// 1. Find valid placement using findCabinPlacement()
-		// 2. Generate unique IDs using generateCabinGuid() and generateUniqueMultiplayerID()
-		// 3. Clone cabin template
-		// 4. Create new farmhand with blank/default data
-		// 5. Link farmhand to cabin via homeLocation and farmhandReference
-		// 6. Add building to farm.buildings
-		// 7. Add farmhand to players array
-		// 8. Return new Farmer proxy
+		if (!existingCabins || existingCabins.length === 0) {
+			throw new Error(
+				"No existing cabins found to clone. Please add at least one cabin in-game first, then use this tool to add more farmhands.",
+			);
+		}
+
+		// Use the first cabin as template
+		const templateCabin = existingCabins[0]!;
+
+		// Import utilities
+		const { findCabinPlacement } = require("$lib/utils/cabinPlacement");
+		const { generateCabinGuid, generateUniqueMultiplayerID } = require(
+			"$lib/utils/idGenerator",
+		);
+
+		// Find valid placement
+		const cabinSize = {
+			width: templateCabin.tilesWide,
+			height: templateCabin.tilesHigh,
+		};
+		const position = findCabinPlacement(this.farm, cabinSize);
+
+		if (!position) {
+			throw new Error(
+				"No valid space found on farm for new cabin. Try removing some buildings or objects first.",
+			);
+		}
+
+		// Generate unique IDs
+		const cabinUniqueName = generateCabinGuid();
+		const farmhandID = generateUniqueMultiplayerID();
+
+		// Clone the cabin building (deep clone)
+		const newCabin = JSON.parse(JSON.stringify(templateCabin));
+
+		// Customize cabin
+		newCabin.id = crypto.randomUUID();
+		newCabin.tileX = position.x;
+		newCabin.tileY = position.y;
+
+		// Set cabin type if specified
+		if (cabinType) {
+			newCabin.skinId = { string: cabinType };
+		}
+
+		// Update cabin interior
+		if (newCabin.indoors) {
+			newCabin.indoors.uniqueName = cabinUniqueName;
+			newCabin.indoors.farmhandReference = farmhandID;
+
+			// Clear furniture ownership
+			if (newCabin.indoors.furniture) {
+				for (const furniture of newCabin.indoors.furniture) {
+					if (furniture && typeof furniture === "object") {
+						furniture.owner = 0;
+					}
+				}
+			}
+
+			// Clear fridge contents
+			if (newCabin.indoors.fridge?.items) {
+				newCabin.indoors.fridge.items = newCabin.indoors.fridge.items.map(() => ({
+					"@_xsi:nil": "true",
+				}));
+			}
+		}
+
+		// Create new farmhand based on host
+		const host = this.players[0];
+		if (!host) {
+			throw new Error("Host player not found");
+		}
+
+		// Clone host data for new farmhand
+		const newFarmhandData = JSON.parse(JSON.stringify(host[Raw]));
+
+		// Customize farmhand
+		newFarmhandData.name = "New Farmhand";
+		newFarmhandData.UniqueMultiplayerID = farmhandID;
+		newFarmhandData.homeLocation = cabinUniqueName;
+		newFarmhandData.farmName = host[Raw].farmName; // Same farm name as host
+		newFarmhandData.money = 500; // Starting money
+
+		// Clear personal data
+		newFarmhandData.eventsSeen = { int: [] };
+		newFarmhandData.songsHeard = { string: [] };
+		newFarmhandData.mailReceived = { string: [] };
+		newFarmhandData.secretNotesSeen = { int: [] };
+		newFarmhandData.achievements = { int: [] };
+		newFarmhandData.specialItems = { int: [] };
+		newFarmhandData.specialBigCraftables = { int: [] };
+		newFarmhandData.fishCaught = "";
+		newFarmhandData.archaeologyFound = "";
+		newFarmhandData.mineralsFound = "";
+		newFarmhandData.recipesCooked = "";
+
+		// Reset skills
+		for (let i = 0; i < 5; i++) {
+			if (newFarmhandData.experiencePoints?.int?.[i] !== undefined) {
+				newFarmhandData.experiencePoints.int[i] = 0;
+			}
+		}
+
+		// Clear inventory
+		if (newFarmhandData.items?.Item) {
+			newFarmhandData.items.Item = newFarmhandData.items.Item.map(() => ({
+				"@_xsi:nil": "true",
+			}));
+		}
+
+		// Add cabin to farm
+		if (!farmRaw.buildings) {
+			farmRaw.buildings = { Building: [] };
+		}
+		if (!farmRaw.buildings.Building) {
+			farmRaw.buildings.Building = [];
+		}
+		farmRaw.buildings.Building.push(newCabin);
+
+		// Add farmhand to save
+		if (this[Raw].SaveGame.farmhands === "") {
+			this[Raw].SaveGame.farmhands = { Farmer: [] };
+		}
+		this[Raw].SaveGame.farmhands.Farmer.push(newFarmhandData);
+
+		// Create Farmer proxy and add to players array
+		const newFarmer = new Farmer(newFarmhandData);
+		this.players.push(newFarmer);
+
+		return newFarmer;
 	}
 }
