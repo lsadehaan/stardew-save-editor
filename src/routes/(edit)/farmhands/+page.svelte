@@ -17,16 +17,20 @@
 	let showRemoveDialog = $state(false);
 	let selectedFarmhandIndex = $state(0);
 	let selectedCabinType = $state("Log Cabin");
+	let newFarmhandName = $state("New Farmhand");
 
 	const cabinTypes = ["Log Cabin", "Stone Cabin", "Plank Cabin"];
 
 	function handleAddFarmhand() {
+		newFarmhandName = "New Farmhand"; // Reset to default
 		showAddDialog = true;
 	}
 
 	function confirmAddFarmhand() {
 		try {
 			const newFarmer = save.addFarmhand(selectedCabinType);
+			// Set the name after creation
+			newFarmer.name = newFarmhandName;
 			showAddDialog = false;
 			toastManager.add(new Toast(`Farmhand "${newFarmer.name}" added successfully!`, "success"));
 		} catch (error) {
@@ -106,6 +110,16 @@
 		<div class="dialog" onclick={(e) => e.stopPropagation()} role="dialog" aria-labelledby="add-dialog-title">
 			<UiContainer>
 				<h3 id="add-dialog-title">Add New Farmhand</h3>
+
+				<label for="farmhand-name">Farmhand Name:</label>
+				<input
+					id="farmhand-name"
+					type="text"
+					bind:value={newFarmhandName}
+					placeholder="Enter farmhand name"
+					class="name-input"
+				/>
+
 				<p>Select the type of cabin to create:</p>
 
 				<div class="cabin-selector">
@@ -269,6 +283,29 @@
 
 	.dialog li {
 		margin: 0.3em 0;
+	}
+
+	.dialog label {
+		display: block;
+		margin-bottom: 0.5rem;
+		font-weight: bold;
+	}
+
+	.name-input {
+		width: 100%;
+		padding: 0.5rem;
+		margin-bottom: 1rem;
+		border: 2px solid #6f3b31;
+		border-radius: 4px;
+		background-color: rgba(255, 255, 255, 0.9);
+		font-size: 1rem;
+		box-sizing: border-box;
+	}
+
+	.name-input:focus {
+		outline: none;
+		border-color: #8b4f3f;
+		background-color: rgba(255, 255, 255, 1);
 	}
 
 	.cabin-selector {
