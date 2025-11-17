@@ -143,15 +143,16 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		// Merge progress data (events, mail, etc.)
 		const mergedData = mergeProgressData(currentHostData, newHostData);
 
-		// Swap home locations (farmhouse <-> cabin)
-		const tempHomeLocation = currentHost[Raw].homeLocation;
-		currentHost[Raw].homeLocation = newHost[Raw].homeLocation;
-		newHost[Raw].homeLocation = tempHomeLocation;
+		// Override homeLocation in merged data to be "FarmHouse" (new host gets farmhouse)
+		mergedData.homeLocation = "FarmHouse";
+
+		// Override homeLocation in currentHostData to be the cabin (demoted host gets cabin)
+		currentHostData.homeLocation = newHostData.homeLocation;
 
 		// Apply merged host data to new host
 		applyHostData(newHost[Raw], mergedData);
 
-		// Apply old host data to the demoted player (keep their personal progress)
+		// Apply data to demoted player
 		applyHostData(currentHost[Raw], currentHostData);
 
 		// Swap positions in the players array
