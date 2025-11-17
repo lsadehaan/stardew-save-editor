@@ -42,6 +42,20 @@
 		const sourceIndex = Number(sourceContainer);
 		const targetIndex = Number(targetContainer);
 
+		// If dragging to/from position 0 (host position), use switchHost instead
+		if (sourceIndex === 0 || targetIndex === 0) {
+			// Determine which farmhand should become the new host
+			const newHostIndex = sourceIndex === 0 ? targetIndex : sourceIndex;
+
+			// Call the parent's switchHost callback if available
+			if (onSwitchHost) {
+				const newHostName = farmers[newHostIndex]?.name || "Unknown";
+				onSwitchHost(newHostIndex, newHostName);
+			}
+			return;
+		}
+
+		// For non-host swaps, just reorder the array
 		let newFarmers = farmers;
 
 		const currentFarmer = newFarmers[sourceIndex];
