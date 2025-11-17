@@ -141,7 +141,7 @@
 {/if}
 
 <!-- Switch Host Dialog -->
-{#if showSwitchHost}
+{#if showSwitchDialog}
 	<div class="dialog-overlay" onclick={cancelDialog} role="presentation">
 		<div class="dialog" onclick={(e) => e.stopPropagation()} role="dialog" aria-labelledby="switch-dialog-title">
 			<UiContainer>
