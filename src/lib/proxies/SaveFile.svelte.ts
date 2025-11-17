@@ -2,6 +2,9 @@ import { CommunityBundles } from "$lib/proxies/CommunityBundles.svelte";
 import { Farmer } from "$lib/proxies/Farmer.svelte";
 import { GameLocation } from "$lib/proxies/GameLocation.svelte";
 import { type DataProxy, Raw } from ".";
+import { findCabinPlacement } from "$lib/utils/cabinPlacement";
+import { generateCabinGuid, generateUniqueMultiplayerID } from "$lib/utils/idGenerator";
+import { extractHostData, applyHostData, mergeProgressData } from "$lib/utils/hostSwitch";
 
 export class SaveProxy implements DataProxy<SaveFile> {
 	public [Raw]: SaveFile;
@@ -124,10 +127,7 @@ export class SaveProxy implements DataProxy<SaveFile> {
 			throw new Error(`Invalid farmhand index: ${farmhandIndex}`);
 		}
 
-		// Import host switching utilities
-		const { extractHostData, applyHostData, mergeProgressData } = require(
-			"$lib/utils/hostSwitch",
-		);
+		// Use imported host switching utilities
 
 		const currentHost = this.players[0];
 		const newHost = this.players[farmhandIndex];
@@ -250,13 +250,7 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		// Use the first cabin as template
 		const templateCabin = existingCabins[0]!;
 
-		// Import utilities
-		const { findCabinPlacement } = require("$lib/utils/cabinPlacement");
-		const { generateCabinGuid, generateUniqueMultiplayerID } = require(
-			"$lib/utils/idGenerator",
-		);
-
-		// Find valid placement
+		// Find valid placement (using imported utilities)
 		const cabinSize = {
 			width: templateCabin.tilesWide,
 			height: templateCabin.tilesHigh,
