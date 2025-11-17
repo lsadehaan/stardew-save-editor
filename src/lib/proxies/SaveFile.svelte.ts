@@ -371,9 +371,15 @@ export class SaveProxy implements DataProxy<SaveFile> {
 		}
 		this[Raw].SaveGame.farmhands.Farmer.push(newFarmhandData);
 
-		// Create Farmer proxy and add to players array
-		const newFarmer = new Farmer(newFarmhandData);
-		this.players.push(newFarmer);
+		// Rebuild players array to include new farmhand
+		// This avoids creating Farmer proxy outside reactive context
+		this.players = this.buildPlayers();
+
+		// Return the newly added farmer (last in array)
+		const newFarmer = this.players[this.players.length - 1];
+		if (!newFarmer) {
+			throw new Error("Failed to create new farmhand");
+		}
 
 		return newFarmer;
 	}
