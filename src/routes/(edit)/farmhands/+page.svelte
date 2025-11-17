@@ -97,6 +97,7 @@
 		<UiContainerSmall>
 			<Profiles
 				bind:farmers={save.players}
+				save={save}
 				onSwitchHost={handleSwitchHost}
 				onRemoveFarmhand={handleRemoveFarmhand}
 			/>

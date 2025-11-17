@@ -9,17 +9,33 @@
 
 <script lang="ts">
 	import type { Farmer } from "$lib/proxies/Farmer.svelte";
+	import type { SaveProxy } from "$lib/proxies/SaveFile.svelte";
 	import { draggable, droppable, type DragDropState } from "@thisux/sveltednd";
 	import Character from "../appearance/Character.svelte";
 	import UiButton from "$lib/ui/UIButton.svelte";
+	import { Raw } from "$lib/proxies";
 
 	interface Props {
 		farmers: Farmer[];
+		save: SaveProxy;
 		onSwitchHost?: (index: number, name: string) => void;
 		onRemoveFarmhand?: (index: number) => void;
 	}
 
-	let { farmers = $bindable(), onSwitchHost, onRemoveFarmhand }: Props = $props();
+	let { farmers = $bindable(), save, onSwitchHost, onRemoveFarmhand }: Props = $props();
+
+	// Helper to find cabin for a farmhand
+	function findCabin(farmer: Farmer) {
+		if (!save.farm) return null;
+		const homeLocation = farmer[Raw].homeLocation;
+		const buildings = save.farm[Raw].buildings?.Building;
+		if (!buildings) return null;
+
+		return buildings.find(b =>
+			b.buildingType === "Cabin" &&
+			b.indoors?.uniqueName === homeLocation
+		);
+	}
 
 	function swapFarmer(state: DragDropState) {
 		const { sourceContainer, targetContainer } = state;
@@ -114,6 +130,20 @@
 							</span>
 						</div>
 					</div>
+					{@const cabin = findCabin(farmer)}
+					{#if cabin}
+						<div class="cabin-info">
+							🏠 {cabin.skinId?.string || "Log Cabin"} at ({cabin.tileX}, {cabin.tileY})
+						</div>
+					{:else if index === 0}
+						<div class="cabin-info">
+							🏠 Farmhouse
+						</div>
+					{:else}
+						<div class="cabin-info warning">
+							⚠️ No cabin found
+						</div>
+					{/if}
 					{#if index > 0}
 						<div class="actions">
 							{#if onSwitchHost}
@@ -229,6 +259,17 @@
 		border-radius: 3px;
 		font-size: 0.9em;
 		font-style: normal;
+	}
+
+	.cabin-info {
+		font-size: 0.85em;
+		opacity: 0.9;
+		margin-top: 0.25rem;
+	}
+
+	.cabin-info.warning {
+		color: #ff6b6b;
+		font-weight: bold;
 	}
 
 	.actions {
