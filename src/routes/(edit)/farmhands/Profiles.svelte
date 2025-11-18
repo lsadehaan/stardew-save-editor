@@ -84,7 +84,11 @@
 		>
 			<div
 				class="wrapper"
-				use:draggable={{ container: index.toString(), dragData: "asd" }}
+				use:draggable={{
+					container: index.toString(),
+					dragData: "asd",
+					interactive: ['.actions', 'button']
+				}}
 			>
 				{@render card(farmer, index)}
 			</div>
@@ -162,8 +166,7 @@
 						<div class="actions">
 							{#if onSwitchHost}
 								<UiButton
-									onclick={(e) => {
-										e.stopPropagation();
+									onclick={() => {
 										console.log("Make Host clicked for", farmer.name, "at index", index);
 										onSwitchHost(index, farmer.name);
 									}}
@@ -174,10 +177,7 @@
 							{/if}
 							{#if onRemoveFarmhand}
 								<UiButton
-									onclick={(e) => {
-										e.stopPropagation();
-										onRemoveFarmhand(index);
-									}}
+									onclick={() => onRemoveFarmhand(index)}
 									alt="Remove this farmhand"
 								>
 									<span class="action-text">🗑️ Remove</span>
