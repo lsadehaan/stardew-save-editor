@@ -162,7 +162,11 @@
 						<div class="actions">
 							{#if onSwitchHost}
 								<UiButton
-									onclick={() => onSwitchHost(index, farmer.name)}
+									onclick={(e) => {
+										e.stopPropagation();
+										console.log("Make Host clicked for", farmer.name, "at index", index);
+										onSwitchHost(index, farmer.name);
+									}}
 									alt="Make this farmhand the host"
 								>
 									<span class="action-text">👑 Make Host</span>
@@ -170,7 +174,10 @@
 							{/if}
 							{#if onRemoveFarmhand}
 								<UiButton
-									onclick={() => onRemoveFarmhand(index)}
+									onclick={(e) => {
+										e.stopPropagation();
+										onRemoveFarmhand(index);
+									}}
 									alt="Remove this farmhand"
 								>
 									<span class="action-text">🗑️ Remove</span>
